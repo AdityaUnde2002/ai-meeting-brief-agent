@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:02.100 --> 00:00:07.500
+<v Priya Nair>Morning everyone. Let's review the Phoenix payment gateway migration before Friday's freeze.</v>
+
+00:00:08.000 --> 00:00:15.200
+<v Aditya Unde>I finished migrating the Stripe webhook handler and unit tests are green.</v>
+
+00:00:15.800 --> 00:00:22.400
+<v Aditya Unde>Still blocked on the staging API keys from DevOps though. Rahul, can you share those by Thursday?</v>
+
+00:00:23.100 --> 00:00:29.000
+<v Rahul Verma>Yes, I will rotate and upload the staging keys to Key Vault by Thursday 5 PM.</v>
+
+00:00:30.000 --> 00:00:38.500
+<v Priya Nair>Great. Also, Aditya, please draft the rollback runbook before our next weekly sync so QA can sign off.</v>
+
+00:00:39.000 --> 00:00:43.000
+<v Aditya Unde>Got it, I'll put the rollback runbook in Confluence before next Tuesday.</v>
