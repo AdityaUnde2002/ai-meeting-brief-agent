@@ -1,0 +1,37 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Meeting Brief Agent//Sample Calendar//EN
+BEGIN:VEVENT
+UID:phoenix-sync-20261216@company.com
+DTSTART:20261216T053000Z
+DTEND:20261216T061500Z
+SUMMARY:Phoenix Weekly Sprint Sync
+DESCRIPTION:Weekly review of Phoenix payment gateway migration, open blockers, and QA sign-off.\nJoin Microsoft Teams Meeting: https://teams.microsoft.com/l/meetup-join/phoenix-sync-demo
+LOCATION:Microsoft Teams Meeting
+ATTENDEE;CN=Priya Nair:mailto:priya.nair@company.com
+ATTENDEE;CN=Aditya Unde:mailto:aditya.unde@company.com
+ATTENDEE;CN=Rahul Verma:mailto:rahul.verma@company.com
+ATTENDEE;CN=Sneha Kulkarni:mailto:sneha.kulkarni@company.com
+END:VEVENT
+BEGIN:VEVENT
+UID:atlas-review-20261216@company.com
+DTSTART:20261216T100000Z
+DTEND:20261216T104500Z
+SUMMARY:Atlas Analytics Q1 Review & SSO Kickoff
+DESCRIPTION:Review Okta SAML SSO onboarding progress and Q1 load-testing capacity report with Elena.\nGoogle Meet: https://meet.google.com/abc-defg-hij
+LOCATION:https://meet.google.com/abc-defg-hij
+ATTENDEE;CN=Elena Rostova:mailto:elena.rostova@atlasanalytics.io
+ATTENDEE;CN=Priya Nair:mailto:priya.nair@company.com
+ATTENDEE;CN=Aditya Unde:mailto:aditya.unde@company.com
+END:VEVENT
+BEGIN:VEVENT
+UID:coffee-standup-20261217@company.com
+DTSTART:20261217T043000Z
+DTEND:20261217T044500Z
+SUMMARY:Quick Team Morning Standup
+DESCRIPTION:Quick 15-min daily check-in.\nhttps://teams.microsoft.com/l/meetup-join/daily-standup-demo
+LOCATION:Microsoft Teams Meeting
+ATTENDEE;CN=Priya Nair:mailto:priya.nair@company.com
+ATTENDEE;CN=Aditya Unde:mailto:aditya.unde@company.com
+END:VEVENT
+END:VCALENDAR

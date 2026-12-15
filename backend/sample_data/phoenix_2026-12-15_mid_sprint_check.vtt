@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:01.500 --> 00:00:06.800
+<v Priya Nair>Quick mid-sprint check for Project Phoenix before tomorrow's weekly sync.</v>
+
+00:00:07.200 --> 00:00:14.000
+<v Rahul Verma>Update from my side: I rotated and uploaded the staging API keys to Key Vault on Thursday, so staging is completely unblocked now.</v>
+
+00:00:14.600 --> 00:00:20.500
+<v Priya Nair>Awesome, thanks Rahul. Aditya, how is the rollback runbook coming along?</v>
+
+00:00:21.000 --> 00:00:29.200
+<v Aditya Unde>I got pulled into a production hotfix, so the rollback runbook is still pending. I will finish drafting it before tomorrow's sync.</v>
+
+00:00:30.000 --> 00:00:37.500
+<v Priya Nair>Okay, let's make sure we review the rollback runbook first thing tomorrow. Also Sneha, can you verify the webhook retry alert in Grafana before Friday?</v>
+
+00:00:38.100 --> 00:00:42.000
+<v Sneha Kulkarni>Sure, I'll test the Grafana retry alert and share screenshots in the channel.</v>

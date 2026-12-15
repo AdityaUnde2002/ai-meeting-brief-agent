@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=(BACKEND_ROOT.parent / ".env", BACKEND_ROOT / ".env"),
         extra="ignore",
+        
     )
 
     llm_provider: Literal["ollama", "gemini", "openrouter"] = "ollama"
@@ -24,6 +25,9 @@ class Settings(BaseSettings):
 
     transcripts_dir: str = "sample_data"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+
+    calendar_source: str = "sample_data/sample_calendar.ics"
+    internal_email_domain: str = "company.com"
 
     @property
     def data_dir(self) -> Path:
@@ -46,5 +50,11 @@ class Settings(BaseSettings):
         p = Path(self.transcripts_dir)
         return p if p.is_absolute() else (BACKEND_ROOT / p)
 
-
+    @property
+    def resolved_calendar_source(self) -> str:
+        """Keep http(s) URLs as-is; resolve local paths relative to backend/."""
+        if self.calendar_source.startswith(("http://", "https://")):
+            return self.calendar_source
+        p = Path(self.calendar_source)
+        return str(p if p.is_absolute() else (BACKEND_ROOT / p))
 settings = Settings()
