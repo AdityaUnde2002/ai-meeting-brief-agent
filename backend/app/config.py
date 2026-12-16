@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "gemini", "openrouter"] = "ollama"
 
     ollama_base_url: str = "http://localhost:11434/v1"
-    ollama_model: str = "qwen3.5:latest"
+    ollama_model: str = "phi4-mini:latest"
 
     google_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"

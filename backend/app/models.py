@@ -13,7 +13,8 @@ class IngestedFile(SQLModel, table=True):
     chunk_count: int = 0
     ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    class Meeting(SQLModel, table=True):
+
+class Meeting(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     external_id: str = Field(index=True, unique=True)  # UID from .ics / JSON
     title: str

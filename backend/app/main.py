@@ -3,6 +3,7 @@ from fastapi import Depends, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 
+from app.api.routes_meetings import router as meetings_router
 from app.config import settings
 from app.database import get_session, init_db
 from app.models import IngestedFile
@@ -31,12 +32,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(meetings_router)
+
 
 @app.get("/api/health")
 def health():
+    model_map = {
+        "ollama": settings.ollama_model,
+        "gemini": settings.gemini_model,
+        "openrouter": settings.openrouter_model,
+    }
     return {
         "status": "ok",
         "llm_provider": settings.llm_provider,
+        "llm_model": model_map.get(settings.llm_provider, ""),
         "transcripts_dir": str(settings.resolved_transcripts_dir),
         "vector_chunks": vector_store.collection.count(),
     }
