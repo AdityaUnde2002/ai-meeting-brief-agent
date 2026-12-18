@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
@@ -10,23 +11,24 @@ from app.services.vector_store import vector_store
 
 
 class ExtractedItem(BaseModel):
-    owner: str = Field(default="Unassigned", description="Person responsible for the task")
+    owner: str = Field(description="Full name of the person responsible (from the speaker/transcript)")
     task: str = Field(description="Short, clear description of the task")
+    status: Literal["pending", "resolved"] = Field(
+        description="'pending' if still open/unfinished/newly assigned; 'resolved' ONLY if a transcript says it is finished/uploaded/verified/unblocked"
+    )
     due_date: str = Field(default="", description="Deadline if mentioned, else empty string")
-    source_file: str = Field(default="", description="Exact transcript filename from the excerpt")
+    source_file: str = Field(default="", description="Exact filename from the excerpt")
 
 
 class LLMContextExtraction(BaseModel):
-    """Structured schema enforced by LangChain .with_structured_output()."""
+    """Flat schema that small local models classify much more accurately."""
 
-    recap: str = Field(description="2-3 sentence summary of where this project/topic left off.")
-    pending_items: list[ExtractedItem] = Field(
-        default_factory=list,
-        description="Tasks that are STILL open/unfinished after reading all excerpts chronologically.",
+    recap: str = Field(
+        description="2-3 sentence summary of project progress from the transcripts. Do NOT copy the meeting title."
     )
-    resolved_items: list[ExtractedItem] = Field(
+    items: list[ExtractedItem] = Field(
         default_factory=list,
-        description="Tasks that were completed, uploaded, verified, or unblocked in a newer excerpt.",
+        description="Every task/commitment mentioned in the excerpts, with owner and current status.",
     )
 
 
@@ -43,20 +45,25 @@ PROMPT = ChatPromptTemplate.from_messages([
     (
         "system",
         "You are a precise meeting-context analyst.\n"
-        "Use ONLY facts explicitly stated in the transcript excerpts. Never invent tasks or names.\n"
-        "Pay close attention to chronological order: if a NEWER transcript states that a task from "
-        "an OLDER transcript is finished, uploaded, verified, or unblocked, put it ONLY in "
-        "resolved_items and DO NOT include it in pending_items.\n"
-        "Always copy the exact filename from the excerpt into source_file.",
+        "Read the past transcript excerpts in chronological order (oldest first, newest last).\n"
+        "Extract EVERY action item or commitment with:\n"
+        "- owner: the exact person's name from the transcript (never say 'Unassigned' if a name is stated).\n"
+        "- status: 'resolved' ONLY if a transcript explicitly says it is done, finished, shipped, uploaded, verified, or unblocked; otherwise 'pending'.\n"
+        "- source_file: the exact filename shown in the excerpt header.\n\n"
+        "Example:\n"
+        "FILE: demo_2026-12-01.vtt -> 'Maya: Sam, please share the API keys. Sam: Will do. Maya: Also Nina, write the test plan.'\n"
+        "FILE: demo_2026-12-08.vtt -> 'Sam: I uploaded the API keys yesterday. Nina: Test plan is still pending.'\n"
+        "Expected items:\n"
+        "- owner='Sam', task='Share/upload API keys', status='resolved', source_file='demo_2026-12-08.vtt'\n"
+        "- owner='Nina', task='Write the test plan', status='pending', source_file='demo_2026-12-08.vtt'\n\n"
+        "Use ONLY facts from the excerpts. Never invent tasks or people.",
     ),
     (
         "human",
-        "UPCOMING MEETING:\n"
-        "Title: {title}\n"
-        "Project: {project}\n"
-        "Attendees: {attendees}\n"
-        "Agenda/Description: {description}\n\n"
-        "PAST TRANSCRIPT EXCERPTS (chronological):\n{context_text}",
+        "UPCOMING MEETING: {title} (Project: {project})\n"
+        "ATTENDEES: {attendees}\n"
+        "AGENDA: {description}\n\n"
+        "PAST TRANSCRIPTS (oldest to newest):\n{context_text}",
     ),
 ])
 
@@ -68,9 +75,11 @@ class ContextRAGAgent(BaseAgent):
     def analyze(self, meeting: Meeting, session: Session, top_k: int = 6) -> ContextAnalysis:
         self.log(f"Retrieving past transcript context for '{meeting.title}'")
 
-        query = f"{meeting.title} {meeting.project_hint} {meeting.description} {meeting.attendees}"
-        raw_hits = vector_store.search(query, n_results=top_k)
-        hits = [h for h in raw_hits if h["distance"] < 1.35]
+        query = f"{meeting.title} {meeting.project_hint} {meeting.description}"
+        raw_hits = vector_store.search(query, n_results=top_k, project=meeting.project_hint)
+
+        # Tighter threshold prevents unrelated projects from leaking into generic meetings
+        hits = [h for h in raw_hits if h["distance"] < 1.25]
 
         if not hits:
             self.log(f"No past transcript context found for '{meeting.title}'")
@@ -80,21 +89,16 @@ class ContextRAGAgent(BaseAgent):
                 recap="No prior meeting transcripts matched this meeting yet.",
             )
 
-        # Sort chronologically by filename (e.g. 2026-12-08 before 2026-12-15)
         hits.sort(key=lambda h: (h["metadata"].get("filename", ""), h["metadata"].get("chunk_index", 0)))
-
         citations = sorted({h["metadata"].get("filename", "unknown") for h in hits})
         context_text = "\n\n".join(
             f"--- FILE: {h['metadata'].get('filename')} | PROJECT: {h['metadata'].get('project')} ---\n{h['text']}"
             for h in hits
         )
 
-        # LangChain LCEL chain: Prompt -> LLM with Pydantic structured output
-        self.log(f"Running LangChain structured extraction on {len(hits)} chunk(s)")
-        llm = get_chat_model(temperature=0.1).with_structured_output(LLMContextExtraction)
-        chain = PROMPT | llm
-
-        result: LLMContextExtraction = chain.invoke({
+        self.log(f"Running LangChain structured extraction on {len(hits)} chunk(s) from {citations}")
+        llm = get_chat_model(temperature=0.0).with_structured_output(LLMContextExtraction)
+        result: LLMContextExtraction = (PROMPT | llm).invoke({
             "title": meeting.title,
             "project": meeting.project_hint,
             "attendees": meeting.attendees,
@@ -102,20 +106,21 @@ class ContextRAGAgent(BaseAgent):
             "context_text": context_text,
         })
 
-        self._save_pending_items(session, meeting, result.pending_items)
+        pending = [i for i in result.items if i.status == "pending"]
+        resolved = [i for i in result.items if i.status == "resolved"]
+
+        self._save_pending_items(session, meeting, pending)
         meeting.last_analyzed_at = datetime.now(timezone.utc)
         session.add(meeting)
         session.commit()
 
-        self.log(
-            f"Found {len(result.pending_items)} pending and {len(result.resolved_items)} resolved item(s)"
-        )
+        self.log(f"Found {len(pending)} pending and {len(resolved)} resolved item(s)")
         return ContextAnalysis(
             meeting_id=meeting.id,
             meeting_title=meeting.title,
             recap=result.recap,
-            pending_items=result.pending_items,
-            resolved_items=result.resolved_items,
+            pending_items=pending,
+            resolved_items=resolved,
             citations=citations,
         )
 

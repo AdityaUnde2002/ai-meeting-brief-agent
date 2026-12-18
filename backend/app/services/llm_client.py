@@ -79,4 +79,4 @@ def get_chat_model(temperature: float = 0.1) -> BaseChatModel:
             temperature=temperature,
         )
 
-    raise ValueError(f"Unsupported LLM_PROVIDER: {provider}")
+    raise ValueError(f"Unsupported LLM_PROVIDER: {provider}")   

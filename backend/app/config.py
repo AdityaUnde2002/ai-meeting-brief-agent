@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     calendar_source: str = "sample_data/sample_calendar.ics"
     internal_email_domain: str = "company.com"
 
+    alert_priority_threshold: int = 60
+    teams_webhook_url: str = ""
+    gchat_webhook_url: str = ""
+    pushover_user: str = ""
+    pushover_token: str = ""
+
     @property
     def data_dir(self) -> Path:
         path = BACKEND_ROOT / "data"

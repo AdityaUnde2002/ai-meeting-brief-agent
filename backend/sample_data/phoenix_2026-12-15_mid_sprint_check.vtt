@@ -16,4 +16,4 @@ WEBVTT
 <v Priya Nair>Okay, let's make sure we review the rollback runbook first thing tomorrow. Also Sneha, can you verify the webhook retry alert in Grafana before Friday?</v>
 
 00:00:38.100 --> 00:00:42.000
-<v Sneha Kulkarni>Sure, I'll test the Grafana retry alert and share screenshots in the channel.</v>
+<v Sneha Kulkarni>Sure, I'll test the Grafana retry alert and share screenshots in the channel.</v> 

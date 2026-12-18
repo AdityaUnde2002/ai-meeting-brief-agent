@@ -106,14 +106,27 @@ class TranscriptVectorStore:
             "total_chunks": self.collection.count(),
         }
 
-    def search(self, query: str, n_results: int = 5) -> list[dict]:
-        if self.collection.count() == 0:
+    def search(
+        self, query: str, n_results: int = 5, project: str | None = None
+    ) -> list[dict]:
+        total = self.collection.count()
+        if total == 0:
             return []
+
         q_emb = self.embedder.encode([query]).tolist()
-        res = self.collection.query(
-            query_embeddings=q_emb,
-            n_results=min(n_results, self.collection.count()),
-        )
+        kwargs: dict = {
+            "query_embeddings": q_emb,
+            "n_results": min(n_results, total),
+        }
+
+        # Filter to this project's transcripts when matching chunks exist
+        if project and project != "General":
+            matched_ids = self.collection.get(where={"project": project})["ids"]
+            if matched_ids:
+                kwargs["where"] = {"project": project}
+                kwargs["n_results"] = min(n_results, len(matched_ids))
+
+        res = self.collection.query(**kwargs)
         hits = []
         for doc, meta, dist in zip(
             res["documents"][0], res["metadatas"][0], res["distances"][0]

@@ -39,3 +39,20 @@ class ActionItem(SQLModel, table=True):
     status: str = "open"     # "open" | "completed"
     source_file: str = ""    # citation to the exact transcript file
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class MeetingBrief(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    meeting_id: int = Field(foreign_key="meeting.id", index=True, unique=True)
+    priority_score: int = 0
+    priority_level: str = "low"  # "low" | "medium" | "high"
+    priority_reasons: str = ""   # semicolon-separated reasons
+    recap: str = ""
+    agenda_markdown: str = ""
+    talking_points_markdown: str = ""
+    external_intel_markdown: str = ""
+    full_brief_markdown: str = ""
+    citations: str = ""
+    notified: bool = False
+    notification_channel: str = "skipped"  # "teams" | "gchat" | "pushover" | "console" | "skipped"
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
