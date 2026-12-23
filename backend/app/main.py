@@ -4,10 +4,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 
 from app.api.routes_meetings import router as meetings_router
+from app.api.routes_runs import router as runs_router
 from app.config import settings
 from app.database import get_session, init_db
 from app.models import IngestedFile
 from app.services.llm_client import quick_chat
+from app.services.log_stream import log_bus  # noqa: F401 - registers SSE listener
 from app.services.vector_store import vector_store
 
 
@@ -26,13 +28,14 @@ app = FastAPI(
 # Allow React dev server (Day 4) to talk to FastAPI
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["http://localhost:5173", "http://localhost:5174"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(meetings_router)
+app.include_router(runs_router)
 
 
 @app.get("/api/health")

@@ -29,7 +29,7 @@ def get_upcoming_meetings(
         lookahead_hours=lookahead_hours,
         include_all=include_all,
     )
-    return {"count": len(meetings), "meetings": meetings}
+    return {"count": len(meetings), "meetings": [m.model_dump(mode="json") for m in meetings]}
 
 
 @router.post("/meetings/{meeting_id}/analyze")
@@ -52,7 +52,7 @@ def list_action_items(
     if project:
         stmt = stmt.where(ActionItem.project == project)
     items = session.exec(stmt).all()
-    return {"count": len(items), "items": items}
+    return {"count": len(items), "items": [i.model_dump(mode="json") for i in items]}
 
 
 @router.patch("/action-items/{item_id}")

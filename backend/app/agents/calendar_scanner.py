@@ -83,9 +83,11 @@ class CalendarScannerAgent(BaseAgent):
                 )
                 session.add(meeting)
 
-            session.commit()
-            session.refresh(meeting)
             saved.append(meeting)
+
+        session.commit()
+        for meeting in saved:
+            session.refresh(meeting)
 
         self.log(f"Found {len(saved)} upcoming meeting(s)")
         return saved
